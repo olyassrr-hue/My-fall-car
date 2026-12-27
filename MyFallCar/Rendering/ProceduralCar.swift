@@ -41,6 +41,12 @@ enum ProceduralCar {
         material.diffuse.contents = color
         material.metalness.contents = metalness
         material.roughness.contents = roughness
+        material.lightingModel = .physicallyBased
+        if emission != nil {
+            material.emission.intensity = xray ? 1.0 : 2.5
+        } else {
+            RenderingPipeline.classify(material, color: color, metalness: metalness, roughness: roughness)
+        }
         if let emission = emission {
             material.emission.contents = emission
         }

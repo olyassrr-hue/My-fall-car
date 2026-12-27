@@ -151,6 +151,7 @@ final class GarageSceneController: NSObject {
         camera.zNear = 0.05
         camera.zFar = 80
         cameraNode.camera = camera
+        RenderingPipeline.configure(camera, scene: scene)
         scene.rootNode.addChildNode(cameraNode)
 
         let ambient = SCNLight()
@@ -188,10 +189,8 @@ final class GarageSceneController: NSObject {
         fillNode.position = SCNVector3(x: -3, y: 2.6, z: 2.5)
         scene.rootNode.addChildNode(fillNode)
 
-        let floorMat = ProceduralCar.material(UIColor(red: 0.2, green: 0.21, blue: 0.23, alpha: 1), metalness: 0.0, roughness: 0.9)
-        let floor = ProceduralCar.box(13, 0.2, 11, material: floorMat)
-        floor.position = SCNVector3(x: 0, y: -0.1, z: 0)
-        scene.rootNode.addChildNode(floor)
+        scene.rootNode.addChildNode(RenderingPipeline.reflectiveFloor(width: 13, length: 11, surface: .concrete, reflectivity: 0.18))
+        addGarageDetails()
 
         let wallMat = ProceduralCar.material(UIColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1), metalness: 0.0, roughness: 0.95)
         let backWall = ProceduralCar.box(13, 4.2, 0.25, material: wallMat)
