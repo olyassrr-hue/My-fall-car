@@ -146,7 +146,13 @@ final class GarageSceneController: NSObject {
         root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 2.4, height: 0.08, length: 0.6, chamferRadius: 0.01), surface: .wood, color: timber, at: [SCNVector3(-3.6, 0.9, -4.9), SCNVector3(2.8, 1.8, -5.0)]))
         root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.08, height: 0.9, length: 0.5, chamferRadius: 0), surface: .iron, color: .darkGray, at: [SCNVector3(-4.7, 0.45, -4.9), SCNVector3(-2.5, 0.45, -4.9)]))
         root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.4, height: 0.3, length: 0.35, chamferRadius: 0.02), surface: nil, color: .brown, at: (0..<4).map { SCNVector3(2.0 + Float($0) * 0.55, 2.0, -5.0) }))
-        root.addChildNode(RenderingPipeline.repeated(SCNCylinder(radius: 0.025, height: 0.06), surface: .aluminum, color: .lightGray, at: (0..<24).map { SCNVector3(-4.4 + Float($0 % 12) * 0.08, 0.97, -4.85 + Float($0 / 12) * 0.1) }))
+        var fasteners: [SCNVector3] = []
+        for i in 0..<24 {
+            let x: Float = -4.4 + Float(i % 12) * 0.08
+            let z: Float = -4.85 + Float(i / 12) * 0.1
+            fasteners.append(SCNVector3(x, 0.97, z))
+        }
+        root.addChildNode(RenderingPipeline.repeated(SCNCylinder(radius: 0.025, height: 0.06), surface: .aluminum, color: .lightGray, at: fasteners))
 
         let sparks = SCNNode()
         sparks.position = SCNVector3(-2.8, 1.0, -4.8)

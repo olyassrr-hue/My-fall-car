@@ -307,11 +307,28 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     private func addYardDetails() {
         let root = scene.rootNode
         let cx = Float(track.garageZoneCenter.x), cz = Float(track.garageZoneCenter.y)
-        let posts = (0..<30).map { SCNVector3(cx - 15 + Float($0), 0.55, cz - 14) }
+        var posts: [SCNVector3] = []
+        for i in 0..<30 {
+            let x: Float = cx - 15 + Float(i)
+            let z: Float = cz - 14
+            posts.append(SCNVector3(x, 0.55, z))
+        }
         root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.14, height: 1.1, length: 0.08, chamferRadius: 0.01), surface: .wood, color: .brown, at: posts))
-        let tufts = (0..<160).map { SCNVector3(cx - 16 + Float($0 % 32), 0.08, cz - 17 - Float($0 / 32) * 0.7 + Float($0 % 3) * 0.2) }
+        var tufts: [SCNVector3] = []
+        for i in 0..<160 {
+            let x: Float = cx - 16 + Float(i % 32)
+            let row: Float = Float(i / 32) * 0.7
+            let jitter: Float = Float(i % 3) * 0.2
+            let z: Float = cz - 17 - row + jitter
+            tufts.append(SCNVector3(x, 0.08, z))
+        }
         root.addChildNode(RenderingPipeline.repeated(SCNCone(topRadius: 0, bottomRadius: 0.12, height: 0.25), surface: nil, color: UIColor(red: 0.3, green: 0.5, blue: 0.2, alpha: 1), at: tufts))
-        let trunks = (0..<9).map { SCNVector3(cx - 18 + Float($0) * 4.5, 1.0, cz - 20 - Float($0 % 2) * 3) }
+        var trunks: [SCNVector3] = []
+        for i in 0..<9 {
+            let x: Float = cx - 18 + Float(i) * 4.5
+            let z: Float = cz - 20 - Float(i % 2) * 3
+            trunks.append(SCNVector3(x, 1.0, z))
+        }
         root.addChildNode(RenderingPipeline.repeated(SCNCylinder(radius: 0.2, height: 2), surface: .wood, color: .brown, at: trunks))
         root.addChildNode(RenderingPipeline.repeated(SCNCone(topRadius: 0, bottomRadius: 1.4, height: 3.2), surface: nil, color: UIColor(red: 0.16, green: 0.33, blue: 0.16, alpha: 1), at: trunks.map { SCNVector3($0.x, 3.4, $0.z) }))
         var markers: [SCNVector3] = []
