@@ -149,3 +149,47 @@ enum Homestead {
         barn.addChildNode(lamp)
     }
 }
+
+extension Homestead {
+    /// B&B Parts: storefront details on a 10 x 3.4 x 5 block whose front faces +z.
+    static func dressShop(into root: SCNNode, at position: SCNVector3) {
+        let shop = SCNNode()
+        shop.position = position
+        root.addChildNode(shop)
+        let roof = mat(0.3, 0.12, 0.1), glass = mat(0.08, 0.11, 0.16, rough: 0.15), frame = mat(0.85, 0.84, 0.8)
+        add(shop, 10.6, 0.25, 6, 0, 3.5, 0, roof)
+        add(shop, 10.4, 0.14, 1.6, 0, 2.65, 3.2, roof)
+        add(shop, 1.3, 2.3, 0.1, 0, 1.15, 2.53, roof)
+        for x: Float in [-3, 3] {
+            add(shop, 2.8, 1.5, 0.08, x, 1.45, 2.52, frame)
+            add(shop, 2.6, 1.3, 0.1, x, 1.45, 2.53, glass)
+            add(shop, 0.08, 1.3, 0.12, x, 1.45, 2.54, frame)
+            add(shop, 0.14, 2.6, 0.14, x * 1.65, 1.3, 3.9, frame)
+        }
+        let text = SCNText(string: "B&B PARTS", extrusionDepth: 2)
+        text.font = UIFont.systemFont(ofSize: 10, weight: .heavy)
+        let sign = shape(shop, text, SCNVector3(-2.9, 2.75, 4.02), frame)
+        sign.scale = SCNVector3(0.09, 0.09, 0.03)
+    }
+
+    /// Far hills that fade into the fog, plus a dirt drive with post-and-rail fencing by the start.
+    static func landscape(into root: SCNNode) {
+        let hill = mat(0.2, 0.3, 0.2, rough: 1), dirt = mat(0.36, 0.29, 0.2, rough: 1), wood = mat(0.34, 0.24, 0.16, rough: 0.85)
+        let spots: [(Float, Float)] = [(-160, -120), (40, -190), (250, -110), (310, 120), (180, 330), (-20, 340), (-170, 160)]
+        for spot in spots {
+            let node = shape(root, SCNSphere(radius: 60), SCNVector3(spot.0, -6, spot.1), hill)
+            node.scale = SCNVector3(1.4, 0.4, 1.4)
+        }
+        for x: Float in [27, 28] {
+            add(root, 2.2, 0.02, 5, x, 0.02, x < 27.5 ? 8 : -8, dirt, chamfer: 0)
+        }
+        for index in 0..<14 {
+            let x: Float = 6 + Float(index) * 2.5
+            for z: Float in [-21, 20] {
+                add(root, 0.14, 1.1, 0.14, x, 0.55, z, wood)
+                add(root, 2.5, 0.1, 0.06, x + 1.25, 0.9, z, wood)
+                add(root, 2.5, 0.1, 0.06, x + 1.25, 0.55, z, wood)
+            }
+        }
+    }
+}

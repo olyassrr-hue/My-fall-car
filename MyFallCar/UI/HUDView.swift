@@ -112,7 +112,7 @@ struct DrivingTopBar: View {
 
     private var endTitle: String {
         if game.driveJob?.isAtGarage == true { return "Park & Save" }
-        return "End Drive"
+        return "Get Out"
     }
 }
 

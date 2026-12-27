@@ -63,7 +63,7 @@ struct ToastView: View {
 struct GarageScreen: View {
     @EnvironmentObject private var game: GameState
     @State private var drawerOpen = false
-    @State private var nearOtherCar = false
+    @State private var nearCar = 0
     @State private var stick = CGSize.zero
 
     private var joystick: some View {
@@ -118,9 +118,18 @@ struct GarageScreen: View {
                 VStack(spacing: 8) {
                     if game.selectedPart != nil {
                         Button("Back to walking") { game.selectedPart = nil }
-                    } else if nearOtherCar {
-                        Button("Swap: push this car into the garage") {
-                            game.selectCar(game.selectedCar == .dailyBeater ? .projectCar : .dailyBeater)
+                    } else if nearCar > 0 {
+                        let other: CarID = game.selectedCar == .dailyBeater ? .projectCar : .dailyBeater
+                        let target = nearCar == 1 ? game.selectedCar : other
+                        Button("Get in the \(target.displayName)") {
+                            if nearCar == 2 {
+                                game.selectCar(target)
+                                game.garageController.standBesideCar()
+                            }
+                            game.startDriving()
+                        }
+                        if nearCar == 2 {
+                            Button("Push it into the garage") { game.selectCar(target) }
                         }
                     }
                 }
@@ -128,7 +137,8 @@ struct GarageScreen: View {
                 .padding(12)
             }
             .onAppear {
-                game.garageController.onNearOtherCar = { nearOtherCar = $0 }
+                game.garageController.onNearCar = { nearCar = $0 }
+                game.garageController.updateNearCar(force: true)
             }
             .overlay(alignment: .topTrailing) {
                 Button {
@@ -187,15 +197,6 @@ struct GarageTopBar: View {
             .buttonStyle(.bordered)
             .tint(.gray)
 
-            Button {
-                game.startDriving()
-            } label: {
-                Label("Drive", systemImage: "play.fill")
-                    .font(.system(size: 14, weight: .heavy))
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.green)
-            .disabled(game.profile == nil)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)

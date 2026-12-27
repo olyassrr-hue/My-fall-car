@@ -21,6 +21,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     var clutch: Double = 0.0
     var steer: Double = 0.0
     var handbrake = false
+    private var lastSpeed: Double = 0.0
     var cockpitView = true
     private var cockpit: Cockpit?
     private var easedClutch: Double = 0.0
@@ -110,6 +111,9 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         // Touch buttons are on/off, so let the clutch out gradually to avoid instant stalls.
         easedClutch = max(clutch, easedClutch - Double(dt) / 0.8)
 
+        // Anti-stall assist: hold the clutch in when slow and off the gas.
+        if throttle < 0.06 && lastSpeed < 2.5 { easedClutch = 1.0 }
+
         let inputs = VehicleInputs(
             throttle: throttle,
             brake: brake,
@@ -121,6 +125,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         )
         let result = session.update(dt: dt, inputs: inputs)
 
+        lastSpeed = abs(result.telemetry.speedMps)
         updateCar(result.telemetry)
         updateCamera(result.telemetry, dt: dt)
         updateAudio(result.telemetry)
@@ -303,6 +308,8 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         pads.addChildNode(buildBuilding(center: track.shopZoneCenter, offsetX: 0, offsetY: -track.shopZoneRadius - 7.0, size: (10, 3.4, 5), color: UIColor(red: 0.92, green: 0.76, blue: 0.15, alpha: 1)))
         pads.addChildNode(buildBuilding(center: track.garageZoneCenter, offsetX: 0, offsetY: -track.garageZoneRadius - 7.0, size: (10, 3.4, 5), color: UIColor(red: 0.32, green: 0.35, blue: 0.4, alpha: 1)))
         scene.rootNode.addChildNode(pads)
+        Homestead.landscape(into: scene.rootNode)
+        Homestead.dressShop(into: scene.rootNode, at: ProceduralCar.v3(track.shopZoneCenter.x, 0, track.shopZoneCenter.y - track.shopZoneRadius - 7.0))
 
         // Start / finish posts.
         let postMat = ProceduralCar.material(UIColor(white: 0.95, alpha: 1), metalness: 0.1, roughness: 0.6)

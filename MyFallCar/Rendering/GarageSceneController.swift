@@ -11,12 +11,13 @@ final class GarageSceneController: NSObject {
     let cameraNode = SCNNode()
     /// Thumbstick input, -1...1 (x = strafe right, y = forward).
     var move = CGSize.zero
-    var onNearOtherCar: ((Bool) -> Void)?
+    /// 0 = no car in reach, 1 = the car in the garage, 2 = the car outside.
+    var onNearCar: ((Int) -> Void)?
     private var walkPosition = SCNVector3(4.6, 1.65, 4.2)
     private var walkYaw: Float = -2.4
     private var walkPitch: Float = -0.22
     private var orbiting = false
-    private var nearOther = false
+    private var nearCar = 0
     private var otherCar: SCNNode?
     let controls = TouchOrbitControls()
 
@@ -186,15 +187,37 @@ final class GarageSceneController: NSObject {
     private func step() {
         guard !orbiting, move != .zero else { return }
         let forward = Float(move.height) * 0.045, side = Float(move.width) * 0.045
-        walkPosition.x = max(-5.8, min(22, walkPosition.x + cos(walkYaw) * forward - sin(walkYaw) * side))
-        walkPosition.z = max(-4.8, min(14, walkPosition.z + sin(walkYaw) * forward + cos(walkYaw) * side))
+        let x = max(-5.8, min(26, walkPosition.x + cos(walkYaw) * forward - sin(walkYaw) * side))
+        let z = max(-4.8, min(14, walkPosition.z + sin(walkYaw) * forward + cos(walkYaw) * side))
+        // Test each axis on its own so you slide along walls and cars.
+        if !blocked(x, walkPosition.z) { walkPosition.x = x }
+        if !blocked(walkPosition.x, z) { walkPosition.z = z }
         applyCamera()
+        updateNearCar(force: false)
+    }
+
+    private func blocked(_ x: Float, _ z: Float) -> Bool {
+        let inBayCar = abs(x) < 2.1 && abs(z) < 1.1
+        let inOtherCar = abs(x - 8) < 2.1 && abs(z - 3) < 1.1
+        let inHouse = x > 14.4 && x < 23.9 && z > -8.4 && z < 0.4
+        return inBayCar || inOtherCar || inHouse
+    }
+
+    func updateNearCar(force: Bool) {
+        let bay = walkPosition.x * walkPosition.x + walkPosition.z * walkPosition.z
         let dx = walkPosition.x - 8, dz = walkPosition.z - 3
-        let near = dx * dx + dz * dz < 9
-        if near != nearOther {
-            nearOther = near
-            DispatchQueue.main.async { [weak self] in self?.onNearOtherCar?(near) }
+        let near = bay < 8 ? 1 : (dx * dx + dz * dz < 9 ? 2 : 0)
+        if force || near != nearCar {
+            nearCar = near
+            DispatchQueue.main.async { [weak self] in self?.onNearCar?(near) }
         }
+    }
+
+    /// Leaves the walker beside the garage car, where they will step out after a drive.
+    func standBesideCar() {
+        walkPosition = SCNVector3(0.2, 1.65, 1.9)
+        walkYaw = -1.57
+        applyCamera()
     }
 
     /// The car that is not on the workbench waits outside on the driveway.
@@ -338,6 +361,7 @@ struct GarageSceneView: UIViewRepresentable {
             state?.handleGaragePick(part: part, boltIndex: bolt)
         }
         controller.attach(to: view)
+        view.isPlaying = true
         view.technique = RenderingPipeline.technique("grade_garage")
         return view
     }
