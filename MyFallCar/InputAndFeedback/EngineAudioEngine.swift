@@ -12,7 +12,7 @@ final class EngineAudioState {
 
     private var firePhase: Double = 0.0
     private var subPhase: Double = 0.0
-    private var squealPhase: Double = 0.0
+    private var scrubLow: Double = 0.0
     private var noiseSeed: UInt32 = 0x1234_5678
     private var smoothedRPM: Double = 850.0
     private var smoothedAmp: Double = 0.0
@@ -50,13 +50,11 @@ final class EngineAudioState {
         // Limiter bounce: chop the sound while the cut is active.
         let limiterGate = limiter ? 0.25 : 1.0
 
-        // Tire squeal: a narrow band tone with noisy flutter.
-        let squealHz = 1500.0 + 500.0 * smoothedSqueal
-        squealPhase += squealHz / sampleRate
-        if squealPhase >= 1.0 { squealPhase -= 1.0 }
-        let squealTone = sin(2.0 * Double.pi * squealPhase) * smoothedSqueal * (0.20 + 0.10 * smoothedNoise)
+        // Tire scrub: quiet low-passed white noise, no oscillator.
+        scrubLow += (noise - scrubLow) * 0.08
+        let scrub = scrubLow * smoothedSqueal * 0.12
 
-        let mixed = (engineTone * limiterGate * 0.42) + rumble + squealTone
+        let mixed = (engineTone * limiterGate * 0.42) + rumble + scrub
         let limited = max(-1.0, min(1.0, mixed))
         return Float(limited * 0.9)
     }

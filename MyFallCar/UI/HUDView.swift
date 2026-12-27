@@ -16,10 +16,10 @@ struct DrivingScreen: View {
                 DrivingTopBar()
                 Spacer(minLength: 0)
                 if let telemetry = game.driveTelemetry {
-                    HStack(alignment: .bottom, spacing: 12) {
-                        HUDGaugeView(telemetry: telemetry)
-                        Spacer(minLength: 0)
+                    ZStack(alignment: .bottom) {
                         DrivingControlsView(controller: controller)
+                        HUDGaugeView(telemetry: telemetry)
+                            .allowsHitTesting(false)
                     }
                 }
             }

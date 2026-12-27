@@ -74,13 +74,10 @@ struct CarTabView: View {
     private var toolPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionTitle(text: "TOOLS")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(GarageTool.toolbarTools, id: \.self) { tool in
-                        toolButton(tool)
-                    }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 6)], spacing: 6) {
+                ForEach(GarageTool.toolbarTools, id: \.self) { tool in
+                    toolButton(tool)
                 }
-                .padding(.vertical, 2)
             }
         }
     }
@@ -96,7 +93,7 @@ struct CarTabView: View {
                 Text(tool.displayName)
                     .font(.system(size: 10, weight: .bold))
             }
-            .frame(width: 50, height: 46)
+            .frame(maxWidth: .infinity, minHeight: 56)
             .background(selected ? Color.accentColor.opacity(0.4) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(selected ? Color.accentColor : Color.clear, lineWidth: 1.5))
             .foregroundStyle(.white)
@@ -138,7 +135,7 @@ struct CarTabView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Battery charger")
                     .font(.system(size: 12, weight: .bold))
-                Text("Charge: \(Int((game.selectedAssembly.fluids.batteryCharge * 100).rounded()))%")
+                Text(game.selectedAssembly.isInstalled(.battery, catalog: game.catalog) ? "Charge: \(Int((game.selectedAssembly.fluids.batteryCharge * 100).rounded()))%" : "Battery: Not installed")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.75))
                 Button {
@@ -149,6 +146,7 @@ struct CarTabView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.yellow)
+                .disabled(!game.selectedAssembly.isInstalled(.battery, catalog: game.catalog))
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,7 +176,11 @@ struct CarTabView: View {
                 FluidRow(label: "Fuel", value: assembly.fluids.fuelLiters, capacity: profile.fuelCapacityL, color: .green)
                 FluidRow(label: "Oil", value: assembly.fluids.oilLiters, capacity: profile.oilCapacityL, color: .orange)
                 FluidRow(label: "Coolant", value: assembly.fluids.coolantLiters, capacity: profile.coolantCapacityL, color: .cyan)
-                FluidRow(label: "Battery", value: assembly.fluids.batteryCharge * 100.0, capacity: 100.0, color: .yellow, unit: "%")
+                if assembly.isInstalled(.battery, catalog: game.catalog) {
+                    FluidRow(label: "Battery", value: assembly.fluids.batteryCharge * 100.0, capacity: 100.0, color: .yellow, unit: "%")
+                } else {
+                    Text("Battery: Not installed").font(.system(size: 11)).foregroundStyle(.orange)
+                }
                 Text("\(assembly.installed.count) parts installed  ·  \(game.inventory.heldPart.map { "Holding: \(game.catalog.definition(for: $0.partID).name)" } ?? "Hand empty")")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.7))

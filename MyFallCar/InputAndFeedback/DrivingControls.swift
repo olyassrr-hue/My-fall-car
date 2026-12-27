@@ -13,51 +13,35 @@ struct DrivingControlsView: View {
     @State private var clutchPressed = false
     @State private var startPressed = false
     @State private var ignitionOn = false
+    @State private var handbrake = false
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 8) {
-            HStack(spacing: 8) {
-                HoldButton(title: "LEFT", systemImage: "arrow.left", tint: .blue, width: 62, height: 58) { pressed in
-                    steerLeft = pressed
-                    applyControls()
+        HStack(alignment: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: 24) {
+                HStack(spacing: 16) {
+                    HoldButton(title: "CLUTCH", tint: .purple, width: 72, height: 60) { p in clutchPressed = p; applyControls() }
+                    HoldButton(title: "H-BRAKE", tint: .orange, width: 72, height: 60) { p in handbrake = p; applyControls() }
                 }
-                HoldButton(title: "RIGHT", systemImage: "arrow.right", tint: .blue, width: 62, height: 58) { pressed in
-                    steerRight = pressed
-                    applyControls()
-                }
-                HoldButton(title: "SHIFT ▲", tint: .gray, width: 58, height: 58) { pressed in
-                    if pressed { controller.requestShiftUp() }
-                }
-                HoldButton(title: "N", tint: .gray, width: 42, height: 58) { pressed in
-                    if pressed { controller.requestShiftNeutral() }
-                }
-                HoldButton(title: "SHIFT ▼", tint: .gray, width: 58, height: 58) { pressed in
-                    if pressed { controller.requestShiftDown() }
+                HStack(spacing: 16) {
+                    HoldButton(title: "◀", tint: .blue, width: 72, height: 84) { p in steerLeft = p; applyControls() }
+                    HoldButton(title: "▶", tint: .blue, width: 72, height: 84) { p in steerRight = p; applyControls() }
                 }
             }
-
-            HStack(alignment: .bottom, spacing: 8) {
-                HoldButton(title: "CLUTCH", systemImage: "circle.dashed", tint: .purple, width: 66, height: 66) { pressed in
-                    clutchPressed = pressed
-                    applyControls()
-                }
-                HoldButton(title: "BRAKE", systemImage: "hand.raised.fill", tint: .red, width: 78, height: 78) { pressed in
-                    brakePressed = pressed
-                    applyControls()
-                }
-                HoldButton(title: "GAS", systemImage: "arrow.up.circle.fill", tint: .green, width: 96, height: 96) { pressed in
-                    gasPressed = pressed
-                    applyControls()
-                }
-                VStack(spacing: 4) {
-                    HoldButton(title: startPressed ? "CRANK" : "START", systemImage: "key.fill", tint: .orange, width: 68, height: 62) { pressed in
-                        startPressed = pressed
-                        if pressed { ignitionOn = true }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 28) {
+                HStack(spacing: 12) {
+                    HoldButton(title: startPressed ? "CRANK" : "START", tint: ignitionOn ? .green : .orange, width: 56, height: 56) { p in
+                        startPressed = p
+                        if p { ignitionOn = true }
                         applyControls()
                     }
-                    Text(ignitionOn ? "IGN ON" : "IGN OFF")
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(ignitionOn ? Color.green : Color.white.opacity(0.5))
+                    HoldButton(title: "N", tint: .gray, width: 56, height: 56) { p in if p { controller.requestShiftNeutral() } }
+                    HoldButton(title: "SHIFT ▼", tint: .gray, width: 64, height: 56) { p in if p { controller.requestShiftDown() } }
+                    HoldButton(title: "SHIFT ▲", tint: .gray, width: 64, height: 56) { p in if p { controller.requestShiftUp() } }
+                }
+                HStack(alignment: .bottom, spacing: 24) {
+                    HoldButton(title: "BRAKE", tint: .red, width: 92, height: 100) { p in brakePressed = p; applyControls() }
+                    HoldButton(title: "GAS", tint: .green, width: 100, height: 120) { p in gasPressed = p; applyControls() }
                 }
             }
         }
@@ -69,6 +53,7 @@ struct DrivingControlsView: View {
             brakePressed = false
             clutchPressed = false
             startPressed = false
+            handbrake = false
             applyControls()
         }
     }
@@ -79,6 +64,7 @@ struct DrivingControlsView: View {
         controller.brake = brakePressed ? 1.0 : 0.0
         controller.clutch = clutchPressed ? 1.0 : 0.0
         controller.starter = startPressed
+        controller.handbrake = handbrake
         controller.ignitionOn = ignitionOn || startPressed
     }
 }

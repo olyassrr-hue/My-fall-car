@@ -62,21 +62,39 @@ struct ToastView: View {
 
 struct GarageScreen: View {
     @EnvironmentObject private var game: GameState
+    @State private var drawerOpen = false
 
     var body: some View {
         VStack(spacing: 0) {
             GarageTopBar()
-            HStack(spacing: 0) {
-                ZStack(alignment: .bottomLeading) {
-                    GarageSceneView(controller: game.garageController)
-                    Text("Drag to orbit  ·  Pinch to zoom  ·  Double tap to reset  ·  Tap a part or bolt")
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.55))
-                        .padding(10)
+            ZStack(alignment: .trailing) {
+                GarageSceneView(controller: game.garageController)
+                    .ignoresSafeArea(edges: [.bottom, .horizontal])
+                    .overlay(alignment: .topLeading) {
+                        Text("Drag to orbit  ·  Pinch to zoom  ·  Tap a part or bolt")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.55))
+                            .padding(10)
+                    }
+                if drawerOpen {
+                    GarageOverlayView()
+                        .frame(width: 340)
+                        .transition(.move(edge: .trailing))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                GarageOverlayView()
-                    .frame(width: 380)
+            }
+            .overlay(alignment: .bottomLeading) {
+                Button {
+                    withAnimation { drawerOpen.toggle() }
+                } label: {
+                    Label(drawerOpen ? "Close" : "Car · Bag · Shop · Jobs", systemImage: drawerOpen ? "xmark" : "wrench.and.screwdriver.fill")
+                        .font(.system(size: 14, weight: .heavy))
+                        .frame(minHeight: 40)
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(12)
+            }
+            .onChange(of: game.selectedPart) { _, part in
+                if part != nil { withAnimation { drawerOpen = true } }
             }
         }
         .background(Color.black)

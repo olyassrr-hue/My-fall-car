@@ -20,6 +20,8 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     var brake: Double = 0.0
     var clutch: Double = 0.0
     var steer: Double = 0.0
+    var handbrake = false
+    private var easedClutch: Double = 0.0
     var ignitionOn: Bool = false
     var starter: Bool = false
 
@@ -101,13 +103,17 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
             _ = session.rig.shiftDown()
         }
 
+        // Touch buttons are on/off, so let the clutch out gradually to avoid instant stalls.
+        easedClutch = max(clutch, easedClutch - Double(dt) / 0.8)
+
         let inputs = VehicleInputs(
             throttle: throttle,
             brake: brake,
-            clutch: clutch,
+            clutch: easedClutch,
             steer: steer,
             ignitionOn: ignitionOn || starter,
-            starterEngaged: starter
+            starterEngaged: starter,
+            parkingBrake: handbrake
         )
         let result = session.update(dt: dt, inputs: inputs)
 

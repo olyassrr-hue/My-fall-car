@@ -513,7 +513,10 @@ final class GameState: ObservableObject {
         // Continue from where the car was parked, or from the start line on a fresh car.
         let startPosition: Vec2
         let startHeading: Double
-        if carAssembly.lastPosition.lengthSquared > 1.0 || carAssembly.lastHeading != 0.0 {
+        // Never resume on a grade: a car saved on a hill restarts on the flat start line.
+        let saved = carAssembly.lastPosition
+        let onFlat = track.terrainHeight(x: saved.x, y: saved.y) < 0.01
+        if onFlat && (saved.lengthSquared > 1.0 || carAssembly.lastHeading != 0.0) {
             startPosition = carAssembly.lastPosition
             startHeading = carAssembly.lastHeading
         } else {
