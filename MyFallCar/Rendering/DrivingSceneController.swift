@@ -357,9 +357,9 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         let material = ProceduralCar.material(UIColor(red: 0.24, green: 0.42, blue: 0.2, alpha: 1), metalness: 0.0, roughness: 0.95)
         material.isDoubleSided = true
         RenderingPipeline.apply(.grass, to: material, albedo: true)
+        let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
         let geometry = SCNGeometry(
-            let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
-sources: [SCNGeometrySource(vertices: vertices), uvs],
+            sources: [SCNGeometrySource(vertices: vertices), uvs],
             elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
         )
         geometry.materials = [material]
@@ -396,9 +396,9 @@ sources: [SCNGeometrySource(vertices: vertices), uvs],
         let material = ProceduralCar.material(UIColor(red: 0.16, green: 0.17, blue: 0.19, alpha: 1), metalness: 0.0, roughness: 0.95)
         material.isDoubleSided = true
         RenderingPipeline.apply(.asphalt, to: material, albedo: true)
+        let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
         let geometry = SCNGeometry(
-            let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
-sources: [SCNGeometrySource(vertices: vertices), uvs],
+            sources: [SCNGeometrySource(vertices: vertices), uvs],
             elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
         )
         geometry.materials = [material]

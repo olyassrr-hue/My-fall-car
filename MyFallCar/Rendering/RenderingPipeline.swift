@@ -29,11 +29,12 @@ enum RenderingPipeline {
     // MARK: PBR materials
 
     static func classify(_ material: SCNMaterial, color: UIColor, metalness: CGFloat, roughness: CGFloat) {
-        var white: CGFloat = 0
-        color.getWhite(&white, alpha: nil)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        let white = 0.3 * red + 0.6 * green + 0.1 * blue
         if metalness >= 0.75 { apply(.aluminum, to: material) }
         else if metalness == 0.55 { apply(.iron, to: material) }
-        else if roughness >= 0.9 && white < 0.1 { apply(.rubber, to: material) }
+        else if roughness >= 0.9 && white < 0.08 { apply(.rubber, to: material) }
         else if metalness == 0.5 && roughness == 0.35 {
             apply(.paint, to: material)
             material.clearCoat.contents = 1.0
