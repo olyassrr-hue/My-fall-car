@@ -94,9 +94,9 @@ final class TouchOrbitControls: NSObject, UIGestureRecognizerDelegate {
     // MARK: - UIGestureRecognizerDelegate
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        // Pinch and two-finger orbit can overlap; single-finger pan and tap stay exclusive.
-        let isPinch = gestureRecognizer is UIPinchGestureRecognizer || otherGestureRecognizer is UIPinchGestureRecognizer
-        return isPinch
+        // Looking around must keep working while the other thumb holds the walk stick,
+        // whose SwiftUI gesture recognizer sits above this view.
+        return true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
