@@ -128,6 +128,36 @@ final class GarageSceneController: NSObject {
         onPick?(nil, nil)
     }
 
+    // MARK: - Garage details
+
+    private func addGarageDetails() {
+        let root = scene.rootNode
+        // Overhead shop tubes, each with a soft shaft below.
+        for x: Float in [-2.0, 2.0] {
+            let tube = RenderingPipeline.glow(.white, width: 0.12, height: 0.06, length: 2.4, intensity: 3.0)
+            tube.position = SCNVector3(x, 3.6, 0)
+            root.addChildNode(tube)
+            let shaft = RenderingPipeline.lightShaft(width: 1.6, height: 3.5)
+            shaft.position = SCNVector3(x, 1.85, -1.2)
+            root.addChildNode(shaft)
+        }
+        // Workbench, shelf, boxes and fasteners along the back wall.
+        let timber = UIColor(red: 0.55, green: 0.4, blue: 0.27, alpha: 1)
+        root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 2.4, height: 0.08, length: 0.6, chamferRadius: 0.01), surface: .wood, color: timber, at: [SCNVector3(-3.6, 0.9, -4.9), SCNVector3(2.8, 1.8, -5.0)]))
+        root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.08, height: 0.9, length: 0.5, chamferRadius: 0), surface: .iron, color: .darkGray, at: [SCNVector3(-4.7, 0.45, -4.9), SCNVector3(-2.5, 0.45, -4.9)]))
+        root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.4, height: 0.3, length: 0.35, chamferRadius: 0.02), surface: nil, color: .brown, at: (0..<4).map { SCNVector3(2.0 + Float($0) * 0.55, 2.0, -5.0) }))
+        root.addChildNode(RenderingPipeline.repeated(SCNCylinder(radius: 0.025, height: 0.06), surface: .aluminum, color: .lightGray, at: (0..<24).map { SCNVector3(-4.4 + Float($0 % 12) * 0.08, 0.97, -4.85 + Float($0 / 12) * 0.1) }))
+
+        let sparks = SCNNode()
+        sparks.position = SCNVector3(-2.8, 1.0, -4.8)
+        sparks.addParticleSystem(RenderingPipeline.particles(spark: true))
+        root.addChildNode(sparks)
+        let dust = SCNNode()
+        dust.position = SCNVector3(0, 1.8, 0)
+        dust.addParticleSystem(RenderingPipeline.particles(spark: false))
+        root.addChildNode(dust)
+    }
+
     // MARK: - Camera
 
     private func applyCamera() {
@@ -244,6 +274,7 @@ struct GarageSceneView: UIViewRepresentable {
             state?.handleGaragePick(part: part, boltIndex: bolt)
         }
         controller.attach(to: view)
+        view.technique = RenderingPipeline.technique("grade_garage")
         return view
     }
 

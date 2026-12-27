@@ -36,6 +36,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     private let assembly: CarAssembly
     private var carRig: CarNodeRig?
     private let audio = EngineAudioEngine()
+    private let hasTurbo: Bool
 
     private var shiftUpQueued = false
     private var shiftDownQueued = false
@@ -49,6 +50,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     private var camLook = SCNVector3(x: 0, y: 1, z: 0)
 
     init(session: DrivingSession, profile: CarProfile, assembly: CarAssembly, catalog: PartCatalog, track: TrackLayout) {
+        self.hasTurbo = profile.maxBoostBar > 0
         self.session = session
         self.profile = profile
         self.assembly = assembly
@@ -148,8 +150,23 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         )
     }
 
+    private lazy var heatGlows: [SCNNode] = {
+        let spots = [SCNVector3(-1.95, -0.2, 0.4), SCNVector3(1.35, 0.15, -0.35)]
+        return spots.prefix(hasTurbo ? 2 : 1).map { spot in
+            let node = RenderingPipeline.glow(UIColor(red: 1.0, green: 0.3, blue: 0.05, alpha: 1), width: 0.14, height: 0.09, length: 0.09, intensity: 0)
+            node.position = spot
+            carRig?.body.addChildNode(node)
+            return node
+        }
+    }()
+
     private func updateCar(_ telemetry: Telemetry) {
         guard let rig = carRig else { return }
+        let heat = telemetry.engineRunning ? clamp01((telemetry.coolantTempC - 50.0) / 60.0) : 0.0
+        for node in heatGlows {
+            node.geometry?.firstMaterial?.emission.intensity = CGFloat(heat * 2.5)
+            node.isHidden = heat <= 0
+        }
         let groundY = track.terrainHeight(x: telemetry.position.x, y: telemetry.position.y)
 
         rig.root.position = ProceduralCar.v3(telemetry.position.x, groundY, telemetry.position.y)
@@ -227,6 +244,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         camera.zNear = 0.08
         camera.zFar = 600
         cameraNode.camera = camera
+        RenderingPipeline.configure(camera, scene: scene)
         scene.rootNode.addChildNode(cameraNode)
 
         let ambient = SCNLight()
@@ -254,6 +272,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(sunNode)
 
         scene.rootNode.addChildNode(buildTerrainNode())
+        addYardDetails()
         scene.rootNode.addChildNode(buildRoadNode())
 
         // Pickup pads and simple landmarks for the shop and the garage.
@@ -285,6 +304,32 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         updateCar(session.telemetry)
     }
 
+    private func addYardDetails() {
+        let root = scene.rootNode
+        let cx = Float(track.garageZoneCenter.x), cz = Float(track.garageZoneCenter.y)
+        let posts = (0..<30).map { SCNVector3(cx - 15 + Float($0), 0.55, cz - 14) }
+        root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.14, height: 1.1, length: 0.08, chamferRadius: 0.01), surface: .wood, color: .brown, at: posts))
+        let tufts = (0..<160).map { SCNVector3(cx - 16 + Float($0 % 32), 0.08, cz - 17 - Float($0 / 32) * 0.7 + Float($0 % 3) * 0.2) }
+        root.addChildNode(RenderingPipeline.repeated(SCNCone(topRadius: 0, bottomRadius: 0.12, height: 0.25), surface: nil, color: UIColor(red: 0.3, green: 0.5, blue: 0.2, alpha: 1), at: tufts))
+        let trunks = (0..<9).map { SCNVector3(cx - 18 + Float($0) * 4.5, 1.0, cz - 20 - Float($0 % 2) * 3) }
+        root.addChildNode(RenderingPipeline.repeated(SCNCylinder(radius: 0.2, height: 2), surface: .wood, color: .brown, at: trunks))
+        root.addChildNode(RenderingPipeline.repeated(SCNCone(topRadius: 0, bottomRadius: 1.4, height: 3.2), surface: nil, color: UIColor(red: 0.16, green: 0.33, blue: 0.16, alpha: 1), at: trunks.map { SCNVector3($0.x, 3.4, $0.z) }))
+        var markers: [SCNVector3] = []
+        for index in stride(from: 0, to: track.samples.count, by: 3) {
+            let sample = track.samples[index]
+            let offset = track.roadHalfWidth + 0.7
+            let x = sample.position.x - sample.tangent.y * offset
+            let y = sample.position.y + sample.tangent.x * offset
+            markers.append(ProceduralCar.v3(x, track.terrainHeight(x: x, y: y) + 0.3, y))
+        }
+        root.addChildNode(RenderingPipeline.repeated(SCNBox(width: 0.1, height: 0.6, length: 0.1, chamferRadius: 0.02), surface: nil, color: .white, at: markers))
+        // Calm wet patch on the driveway pad.
+        let puddle = RenderingPipeline.reflectiveFloor(width: 3.5, length: 2.2, surface: .asphalt, reflectivity: 0.5)
+        puddle.position = SCNVector3(cx + 4, 0.075, cz + 3)
+        puddle.opacity = 0.7
+        root.addChildNode(puddle)
+    }
+
     private func buildTerrainNode() -> SCNNode {
         let minX = -90.0, maxX = 300.0, minY = -80.0, maxY = 300.0
         let step = 10.0
@@ -311,8 +356,10 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         }
         let material = ProceduralCar.material(UIColor(red: 0.24, green: 0.42, blue: 0.2, alpha: 1), metalness: 0.0, roughness: 0.95)
         material.isDoubleSided = true
+        RenderingPipeline.apply(.grass, to: material, albedo: true)
         let geometry = SCNGeometry(
-            sources: [SCNGeometrySource(vertices: vertices)],
+            let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
+sources: [SCNGeometrySource(vertices: vertices), uvs],
             elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
         )
         geometry.materials = [material]
@@ -348,8 +395,10 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         }
         let material = ProceduralCar.material(UIColor(red: 0.16, green: 0.17, blue: 0.19, alpha: 1), metalness: 0.0, roughness: 0.95)
         material.isDoubleSided = true
+        RenderingPipeline.apply(.asphalt, to: material, albedo: true)
         let geometry = SCNGeometry(
-            sources: [SCNGeometrySource(vertices: vertices)],
+            let uvs = SCNGeometrySource(textureCoordinates: vertices.map { CGPoint(x: CGFloat($0.x) * 0.25, y: CGFloat($0.z) * 0.25) })
+sources: [SCNGeometrySource(vertices: vertices), uvs],
             elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
         )
         geometry.materials = [material]
@@ -386,6 +435,7 @@ struct DriveSceneView: UIViewRepresentable {
         view.pointOfView = controller.cameraNode
         view.delegate = controller
         view.backgroundColor = .black
+        view.technique = RenderingPipeline.technique("grade_outdoor")
         view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond = 60
         view.isPlaying = true
