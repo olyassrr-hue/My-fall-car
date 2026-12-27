@@ -208,14 +208,14 @@ final class GameState: ObservableObject {
     }()
 
     /// Writes the save file. Skipped while driving so a half-finished run is never stored.
-    func saveNow(showToast: Bool = true) {
+    func saveNow(withToast: Bool = true) {
         guard loadError == nil else { return }
         guard screen == .garage else { return }
         let ok = saveManager.saveQuietly(makeSave())
         if ok {
             lastSavedText = "Saved " + GameState.saveTimeFormatter.string(from: Date())
         }
-        if showToast {
+        if withToast {
             showToast(ok ? "Game saved" : "Could not write the save file")
         }
     }
@@ -254,7 +254,7 @@ final class GameState: ObservableObject {
         selectedPart = nil
         showToast("New game started")
         revision += 1
-        saveNow(showToast: false)
+        saveNow(withToast: false)
     }
 
     // MARK: - Car and tool selection

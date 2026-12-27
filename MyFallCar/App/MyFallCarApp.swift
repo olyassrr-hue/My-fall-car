@@ -14,7 +14,7 @@ struct MyFallCarApp: App {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase != .active {
-                game.saveNow(showToast: false)
+                game.saveNow(withToast: false)
             }
         }
     }
