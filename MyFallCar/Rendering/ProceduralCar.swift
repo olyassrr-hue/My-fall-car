@@ -106,43 +106,10 @@ enum ProceduralCar {
         let accentMat = material(uiColor(profile.accentColor), metalness: 0.4, roughness: 0.5)
         let glassMat = material(UIColor(red: 0.08, green: 0.11, blue: 0.16, alpha: 1), metalness: 0.0, roughness: 0.15)
 
-        let chassisLength = wheelBase * 1.34
-
-        let lowerBody = box(chassisLength, 0.30, trackWidth * 0.84, material: bodyMat)
-        lowerBody.position = v3(0, -0.12, 0)
-        body.addChildNode(lowerBody)
-
-        let belt = box(wheelBase * 0.60, 0.16, trackWidth * 0.78, material: bodyMat)
-        belt.position = v3(-wheelBase * 0.06, 0.10, 0)
-        body.addChildNode(belt)
-
-        let cabin = box(wheelBase * 0.54, 0.40, trackWidth * 0.72, material: glassMat)
-        cabin.position = v3(-wheelBase * 0.06, 0.36, 0)
-        body.addChildNode(cabin)
-
-        let roof = box(wheelBase * 0.42, 0.05, trackWidth * 0.68, material: bodyMat)
-        roof.position = v3(-wheelBase * 0.08, 0.575, 0)
-        body.addChildNode(roof)
-
-        let frontBumper = box(0.16, 0.18, trackWidth * 0.88, material: accentMat)
-        frontBumper.position = v3(chassisLength * 0.5 + 0.02, -0.16, 0)
-        body.addChildNode(frontBumper)
-
-        let rearBumper = box(0.16, 0.18, trackWidth * 0.88, material: accentMat)
-        rearBumper.position = v3(-chassisLength * 0.5 - 0.02, -0.16, 0)
-        body.addChildNode(rearBumper)
-
         let headlightMat = material(UIColor(red: 1.0, green: 0.97, blue: 0.85, alpha: 1), emission: UIColor(red: 1.0, green: 0.95, blue: 0.8, alpha: 1))
         let taillightMat = material(UIColor(red: 0.45, green: 0.04, blue: 0.04, alpha: 1), emission: UIColor(red: 0.55, green: 0.05, blue: 0.05, alpha: 1))
-        for side in [-1.0, 1.0] {
-            let headlight = box(0.06, 0.11, 0.26, material: headlightMat)
-            headlight.position = v3(chassisLength * 0.5 + 0.10, 0.02, side * trackWidth * 0.27)
-            body.addChildNode(headlight)
-
-            let taillight = box(0.06, 0.10, 0.28, material: taillightMat)
-            taillight.position = v3(-chassisLength * 0.5 - 0.10, 0.02, side * trackWidth * 0.27)
-            body.addChildNode(taillight)
-        }
+        CarShell.build(into: body, wheelBase: wheelBase, track: trackWidth, wheelRadius: wheelRadius, cg: cg, hood: style == .driving,
+                       paint: bodyMat, trim: accentMat, glass: glassMat, head: headlightMat, tail: taillightMat)
 
         // Wheels: corner order FL, FR, RL, RR matches the physics and the catalog.
         var wheelPivots: [SCNNode] = []
@@ -254,13 +221,7 @@ enum ProceduralCar {
         let tireMat = material(UIColor(white: 0.06, alpha: 1), metalness: 0.0, roughness: 0.95)
         let rimMat = material(UIColor(white: 0.74, alpha: 1), metalness: 0.8, roughness: 0.3)
 
-        let tire = cylinder(radius: radius, height: 0.22, material: tireMat)
-        tire.eulerAngles = v3(Double.pi / 2, 0, 0)
-        spin.addChildNode(tire)
-
-        let rim = cylinder(radius: radius * 0.62, height: 0.235, material: rimMat)
-        rim.eulerAngles = v3(Double.pi / 2, 0, 0)
-        spin.addChildNode(rim)
+        CarShell.detailWheel(spin, radius: radius, tire: tireMat, rim: rimMat)
 
         return (pivot, spin)
     }

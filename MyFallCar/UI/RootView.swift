@@ -63,6 +63,33 @@ struct ToastView: View {
 struct GarageScreen: View {
     @EnvironmentObject private var game: GameState
     @State private var drawerOpen = false
+    @State private var nearOtherCar = false
+    @State private var stick = CGSize.zero
+
+    private var joystick: some View {
+        Circle()
+            .fill(Color.black.opacity(0.35))
+            .frame(width: 120, height: 120)
+            .overlay(Circle().fill(Color.white.opacity(0.6)).frame(width: 48, height: 48).offset(stick))
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let x = max(-40, min(40, value.location.x - 60))
+                        let y = max(-40, min(40, value.location.y - 60))
+                        stick = CGSize(width: x, height: y)
+                        game.garageController.move = CGSize(width: x / 40, height: -y / 40)
+                    }
+                    .onEnded { _ in
+                        stick = .zero
+                        game.garageController.move = .zero
+                    }
+            )
+            .onDisappear {
+                stick = .zero
+                game.garageController.move = .zero
+            }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +98,7 @@ struct GarageScreen: View {
                 GarageSceneView(controller: game.garageController)
                     .ignoresSafeArea(edges: [.bottom, .horizontal])
                     .overlay(alignment: .topLeading) {
-                        Text("Drag to orbit  ·  Pinch to zoom  ·  Tap a part or bolt")
+                        Text("Left stick to walk  ·  Drag to look  ·  Tap a part to work on it")
                             .font(.caption2)
                             .foregroundStyle(.white.opacity(0.55))
                             .padding(10)
@@ -83,6 +110,27 @@ struct GarageScreen: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
+                if game.selectedPart == nil {
+                    joystick.padding(20)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 8) {
+                    if game.selectedPart != nil {
+                        Button("Back to walking") { game.selectedPart = nil }
+                    } else if nearOtherCar {
+                        Button("Swap: push this car into the garage") {
+                            game.selectCar(game.selectedCar == .dailyBeater ? .projectCar : .dailyBeater)
+                        }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(12)
+            }
+            .onAppear {
+                game.garageController.onNearOtherCar = { nearOtherCar = $0 }
+            }
+            .overlay(alignment: .topTrailing) {
                 Button {
                     withAnimation { drawerOpen.toggle() }
                 } label: {
@@ -116,10 +164,6 @@ struct GarageTopBar: View {
             Text("MY FALL CAR")
                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
-
-            ForEach(CarID.allCases, id: \.self) { car in
-                carButton(car)
-            }
 
             Text("$\(game.cash)")
                 .font(.system(size: 14, weight: .heavy, design: .monospaced))
@@ -158,29 +202,4 @@ struct GarageTopBar: View {
         .background(Color(white: 0.07))
     }
 
-    private func carButton(_ car: CarID) -> some View {
-        let report = game.faultReport(for: car)
-        let color: Color
-        if let report = report {
-            color = report.canDrive ? .green : (report.canStart ? .yellow : .red)
-        } else {
-            color = .gray
-        }
-        let selected = game.selectedCar == car
-        return Button {
-            game.selectCar(car)
-        } label: {
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 8, height: 8)
-                Text(car.displayName)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(selected ? Color.accentColor.opacity(0.4) : Color.white.opacity(0.08), in: Capsule())
-            .overlay(Capsule().stroke(selected ? Color.accentColor : Color.clear, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
 }

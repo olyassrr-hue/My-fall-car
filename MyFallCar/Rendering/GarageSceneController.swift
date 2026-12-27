@@ -9,6 +9,15 @@ import MyFallCarCore
 final class GarageSceneController: NSObject {
     let scene = SCNScene()
     let cameraNode = SCNNode()
+    /// Thumbstick input, -1...1 (x = strafe right, y = forward).
+    var move = CGSize.zero
+    var onNearOtherCar: ((Bool) -> Void)?
+    private var walkPosition = SCNVector3(4.6, 1.65, 4.2)
+    private var walkYaw: Float = -2.4
+    private var walkPitch: Float = -0.22
+    private var orbiting = false
+    private var nearOther = false
+    private var otherCar: SCNNode?
     let controls = TouchOrbitControls()
 
     /// Called when the player taps a bolt (`boltIndex != nil`), a part, or empty space.
@@ -44,6 +53,12 @@ final class GarageSceneController: NSObject {
         controls.attach(to: view)
         controls.onPan = { [weak self] delta in
             guard let self = self else { return }
+            if !self.orbiting {
+                self.walkYaw += Float(delta.x) * 0.006
+                self.walkPitch = max(-1.1, min(1.0, self.walkPitch - Float(delta.y) * 0.005))
+                self.applyCamera()
+                return
+            }
             self.yaw -= Double(delta.x) * 0.008
             self.pitch = clamp(self.pitch + Double(delta.y) * 0.006, 0.06, 1.25)
             self.applyCamera()
@@ -78,6 +93,8 @@ final class GarageSceneController: NSObject {
         lastRevision = revision
         lastCar = carID
         lastSelectedPart = selectedPart
+        orbiting = selectedPart != nil
+        applyCamera()
 
         carRig?.root.removeFromParentNode()
         let hasAnyWheel = PartID.wheelCorners.contains { assembly.isInstalled($0, catalog: catalog) }
@@ -166,7 +183,39 @@ final class GarageSceneController: NSObject {
 
     // MARK: - Camera
 
+    private func step() {
+        guard !orbiting, move != .zero else { return }
+        let forward = Float(move.height) * 0.045, side = Float(move.width) * 0.045
+        walkPosition.x = max(-5.8, min(22, walkPosition.x + cos(walkYaw) * forward - sin(walkYaw) * side))
+        walkPosition.z = max(-4.8, min(14, walkPosition.z + sin(walkYaw) * forward + cos(walkYaw) * side))
+        applyCamera()
+        let dx = walkPosition.x - 8, dz = walkPosition.z - 3
+        let near = dx * dx + dz * dz < 9
+        if near != nearOther {
+            nearOther = near
+            DispatchQueue.main.async { [weak self] in self?.onNearOtherCar?(near) }
+        }
+    }
+
+    /// The car that is not on the workbench waits outside on the driveway.
+    func showOtherCar(profile: CarProfile, assembly: CarAssembly, catalog: PartCatalog) {
+        otherCar?.removeFromParentNode()
+        let rig = ProceduralCar.makeCar(profile: profile, assembly: assembly, catalog: catalog, style: .driving)
+        rig.root.position = SCNVector3(8, 0, 3)
+        rig.body.position.y = Float(profile.cgHeight)
+        scene.rootNode.addChildNode(rig.root)
+        otherCar = rig.root
+    }
+
     private func applyCamera() {
+        cameraNode.camera?.fieldOfView = orbiting ? 42 : 68
+        if !orbiting {
+            cameraNode.position = walkPosition
+            cameraNode.look(at: SCNVector3(walkPosition.x + cos(walkYaw) * cos(walkPitch),
+                                           walkPosition.y + sin(walkPitch),
+                                           walkPosition.z + sin(walkYaw) * cos(walkPitch)))
+            return
+        }
         let cosPitch = cos(pitch)
         let position = ProceduralCar.v3(
             Double(target.x) + distance * cosPitch * sin(yaw),
@@ -180,7 +229,7 @@ final class GarageSceneController: NSObject {
     // MARK: - Static garage set
 
     private func buildStaticScene() {
-        scene.background.contents = UIColor(red: 0.05, green: 0.06, blue: 0.08, alpha: 1)
+        scene.background.contents = UIColor(red: 0.62, green: 0.74, blue: 0.86, alpha: 1)
 
         let camera = SCNCamera()
         camera.fieldOfView = 42
@@ -227,6 +276,15 @@ final class GarageSceneController: NSObject {
 
         scene.rootNode.addChildNode(RenderingPipeline.reflectiveFloor(width: 13, length: 11, surface: .concrete, reflectivity: 0.18))
         addGarageDetails()
+        let ground = SCNBox(width: 70, height: 0.02, length: 70, chamferRadius: 0)
+        let grass = SCNMaterial()
+        RenderingPipeline.apply(.grass, to: grass, albedo: true, tiling: 20)
+        ground.materials = [grass]
+        let groundNode = SCNNode(geometry: ground)
+        groundNode.position = SCNVector3(0, -0.06, 0)
+        scene.rootNode.addChildNode(groundNode)
+        Homestead.build(into: scene.rootNode, houseAt: SCNVector3(20, 0, -4), includeBarn: false)
+        cameraNode.runAction(.repeatForever(.sequence([.wait(duration: 1.0 / 60.0), .run { [weak self] _ in self?.step() }])))
 
         let wallMat = ProceduralCar.material(UIColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1), metalness: 0.0, roughness: 0.95)
         let backWall = ProceduralCar.box(13, 4.2, 0.25, material: wallMat)
@@ -294,5 +352,9 @@ struct GarageSceneView: UIViewRepresentable {
             selectedPart: game.selectedPart,
             revision: game.revision
         )
+        let other: CarID = game.selectedCar == .dailyBeater ? .projectCar : .dailyBeater
+        if let otherProfile = game.data.profile(for: other) {
+            controller.showOtherCar(profile: otherProfile, assembly: game.assembly.assembly(for: other), catalog: game.catalog)
+        }
     }
 }

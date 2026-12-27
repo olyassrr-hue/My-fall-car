@@ -104,13 +104,13 @@ final class Cockpit {
 
 /// Farmhouse and open timber garage either side of the start straight.
 enum Homestead {
-    static func build(into root: SCNNode) {
+    static func build(into root: SCNNode, houseAt: SCNVector3 = SCNVector3(28, 0, -15), includeBarn: Bool = true) {
         let siding = mat(0.66, 0.64, 0.55), seam = mat(0.4, 0.39, 0.33), white = mat(0.85, 0.84, 0.8)
         let roof = mat(0.36, 0.24, 0.2), timber = mat(0.38, 0.22, 0.15), dark = mat(0.08, 0.1, 0.13, rough: 0.2)
         RenderingPipeline.apply(.wood, to: timber)
 
         let house = SCNNode()
-        house.position = SCNVector3(28, 0, -15)
+        house.position = houseAt
         root.addChildNode(house)
         add(house, 7, 3.2, 8, 0, 1.6, 0, siding)
         for row in 1..<11 {
@@ -130,6 +130,7 @@ enum Homestead {
         add(house, 0.4, 0.15, 1.6, -5.5, 0.08, 0, timber)
         add(house, 2.0, 0.12, 3.0, -4.4, 2.65, 0, roof)
 
+        guard includeBarn else { return }
         let barn = SCNNode()
         barn.position = SCNVector3(27, 0, 14)
         root.addChildNode(barn)
