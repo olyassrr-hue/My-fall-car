@@ -1,0 +1,363 @@
+{
+  "profile": {
+    "id": "project_car",
+    "name": "Project Car",
+    "shortName": "Project",
+    "drivetrain": "rwd",
+    "awdFrontBias": 0.0,
+    "massKg": 1180,
+    "wheelbase": 2.62,
+    "trackWidth": 1.54,
+    "frontWeightDistribution": 0.55,
+    "cgHeight": 0.5,
+    "dragCoefficient": 0.31,
+    "frontalAreaM2": 2.05,
+    "downforceArea": 0.85,
+    "gearRatios": [
+      3.3,
+      2.05,
+      1.45,
+      1.1,
+      0.86
+    ],
+    "reverseGearRatio": -3.4,
+    "finalDrive": 3.9,
+    "drivetrainEfficiency": 0.88,
+    "clutchCapacityNm": 400,
+    "idleRPM": 900,
+    "stallRPM": 420,
+    "softLimiterRPM": 6600,
+    "hardLimiterRPM": 6900,
+    "flywheelInertia": 0.22,
+    "starterTorque": 110,
+    "displacementL": 2.4,
+    "cylinders": 4,
+    "alternatorMaxAmps": 90,
+    "alternatorCutInRPM": 1800,
+    "batteryCapacityAh": 60,
+    "maxBoostBar": 0.58,
+    "turboGain": 0.95,
+    "torqueCurve": [
+      {
+        "rpm": 900,
+        "torqueNm": 140
+      },
+      {
+        "rpm": 1800,
+        "torqueNm": 165
+      },
+      {
+        "rpm": 2600,
+        "torqueNm": 180
+      },
+      {
+        "rpm": 3400,
+        "torqueNm": 190
+      },
+      {
+        "rpm": 4200,
+        "torqueNm": 195
+      },
+      {
+        "rpm": 5000,
+        "torqueNm": 190
+      },
+      {
+        "rpm": 5800,
+        "torqueNm": 175
+      },
+      {
+        "rpm": 6400,
+        "torqueNm": 150
+      },
+      {
+        "rpm": 6900,
+        "torqueNm": 120
+      }
+    ],
+    "fuelCapacityL": 55,
+    "oilCapacityL": 5.0,
+    "coolantCapacityL": 6.0,
+    "staticDeflection": 0.075,
+    "dampingRatio": 0.4,
+    "arbRateFront": 14000,
+    "arbRateRear": 11000,
+    "restLength": 0.32,
+    "wheelRadius": 0.32,
+    "tireGrip": 1.05,
+    "brakeTorqueFrontNm": 1700,
+    "brakeTorqueRearNm": 850,
+    "rollingResistance": 0.014,
+    "bodyColor": {
+      "r": 0.72,
+      "g": 0.12,
+      "b": 0.1
+    },
+    "accentColor": {
+      "r": 0.1,
+      "g": 0.1,
+      "b": 0.11
+    },
+    "driveRequires": [
+      "gearbox",
+      "clutch_kit",
+      "driveshaft",
+      "differential"
+    ]
+  },
+  "initial": {
+    "fluids": {
+      "oilLiters": 0.0,
+      "coolantLiters": 0.0,
+      "fuelLiters": 0.0,
+      "batteryCharge": 0.35
+    },
+    "installedParts": [],
+    "shelfParts": [
+      {
+        "partID": "engine_block",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "crankshaft",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "pistons",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "cylinder_head",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "timing_belt",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "spark_plugs_set",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "starter_motor",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "serpentine_belt",
+        "tightness": [
+          0.5
+        ]
+      },
+      {
+        "partID": "oil_pan",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "flywheel",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "intake_manifold",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "exhaust_manifold",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "turbocharger",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "radiator",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "cooling_fan",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "fuel_pump",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "clutch_kit",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "suspension_fl",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "suspension_fr",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "suspension_rl",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "suspension_rr",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "wheel_fl",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "wheel_fr",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "wheel_rl",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "wheel_rr",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    ],
+    "trunkParts": [
+      {
+        "partID": "gearbox",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "driveshaft",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "differential",
+        "tightness": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "alternator",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "partID": "battery",
+        "tightness": [
+          0.5,
+          0.5
+        ]
+      }
+    ],
+    "shelfCapacityKg": 600,
+    "shelfCapacitySlots": 60,
+    "trunkCapacityKg": 140,
+    "trunkCapacitySlots": 12,
+    "parkedAtShop": false
+  }
+}

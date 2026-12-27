@@ -1,0 +1,6 @@
+[
+  {"id":"parts_run","title":"Parts Run","detail":"Drive to the B&B Parts pickup zone and stop in the yellow box.","kind":"reach_shop","target":10,"reward":80,"bonusForProjectCar":40},
+  {"id":"test_lap","title":"Test Lap","detail":"Complete one full lap of the test circuit.","kind":"complete_lap","target":1,"reward":140,"bonusForProjectCar":110},
+  {"id":"courier_loop","title":"Courier Loop","detail":"Drive 600 m in one run, then come back to the garage.","kind":"distance_run","target":600,"reward":120,"bonusForProjectCar":60},
+  {"id":"long_haul","title":"Long Haul","detail":"Drive 1200 m in one run.","kind":"distance_run","target":1200,"reward":220,"bonusForProjectCar":80}
+]
