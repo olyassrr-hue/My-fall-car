@@ -1,6 +1,6 @@
 #include <metal_stdlib>
-#include <SceneKit/scn_metal>
 using namespace metal;
+#include <SceneKit/scn_metal>
 
 struct QuadIn { float4 position [[attribute(SCNVertexSemanticPosition)]]; };
 struct QuadOut { float4 position [[position]]; float2 uv; };
