@@ -1,0 +1,347 @@
+{
+  "profile": {
+    "id": "daily_beater",
+    "name": "Daily Beater",
+    "shortName": "Beater",
+    "drivetrain": "fwd",
+    "awdFrontBias": 0.0,
+    "massKg": 950,
+    "wheelbase": 2.5,
+    "trackWidth": 1.48,
+    "frontWeightDistribution": 0.62,
+    "cgHeight": 0.54,
+    "dragCoefficient": 0.34,
+    "frontalAreaM2": 2.0,
+    "downforceArea": 0.25,
+    "gearRatios": [
+      3.45,
+      2.05,
+      1.4,
+      1.0
+    ],
+    "reverseGearRatio": -3.3,
+    "finalDrive": 4.1,
+    "drivetrainEfficiency": 0.9,
+    "clutchCapacityNm": 240,
+    "idleRPM": 850,
+    "stallRPM": 400,
+    "softLimiterRPM": 5600,
+    "hardLimiterRPM": 5900,
+    "flywheelInertia": 0.15,
+    "starterTorque": 95,
+    "displacementL": 1.6,
+    "cylinders": 4,
+    "alternatorMaxAmps": 70,
+    "alternatorCutInRPM": 1800,
+    "batteryCapacityAh": 45,
+    "maxBoostBar": 0.0,
+    "turboGain": 0.95,
+    "torqueCurve": [
+      {
+        "rpm": 800,
+        "torqueNm": 85
+      },
+      {
+        "rpm": 1600,
+        "torqueNm": 96
+      },
+      {
+        "rpm": 2600,
+        "torqueNm": 104
+      },
+      {
+        "rpm": 3400,
+        "torqueNm": 110
+      },
+      {
+        "rpm": 4200,
+        "torqueNm": 114
+      },
+      {
+        "rpm": 4800,
+        "torqueNm": 113
+      },
+      {
+        "rpm": 5400,
+        "torqueNm": 100
+      },
+      {
+        "rpm": 6000,
+        "torqueNm": 82
+      }
+    ],
+    "fuelCapacityL": 40,
+    "oilCapacityL": 4.0,
+    "coolantCapacityL": 5.0,
+    "staticDeflection": 0.11,
+    "dampingRatio": 0.42,
+    "arbRateFront": 8000,
+    "arbRateRear": 6000,
+    "restLength": 0.34,
+    "wheelRadius": 0.31,
+    "tireGrip": 0.95,
+    "brakeTorqueFrontNm": 1500,
+    "brakeTorqueRearNm": 700,
+    "rollingResistance": 0.015,
+    "bodyColor": {
+      "r": 0.55,
+      "g": 0.6,
+      "b": 0.66
+    },
+    "accentColor": {
+      "r": 0.13,
+      "g": 0.28,
+      "b": 0.52
+    },
+    "driveRequires": [
+      "gearbox",
+      "clutch_kit"
+    ]
+  },
+  "initial": {
+    "fluids": {
+      "oilLiters": 4.0,
+      "coolantLiters": 5.0,
+      "fuelLiters": 40.0,
+      "batteryCharge": 1.0
+    },
+    "installedParts": [
+      {
+        "partID": "engine_block",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "crankshaft",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "pistons",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "cylinder_head",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "timing_belt",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "spark_plugs_set",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "starter_motor",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "alternator",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "serpentine_belt",
+        "tightness": [
+          1.0
+        ]
+      },
+      {
+        "partID": "oil_pan",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "flywheel",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "intake_manifold",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "exhaust_manifold",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "radiator",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "cooling_fan",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "battery",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "fuel_pump",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "gearbox",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "clutch_kit",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "driveshaft",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "differential",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "suspension_fl",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "suspension_fr",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "suspension_rl",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "suspension_rr",
+        "tightness": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "wheel_fl",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "wheel_fr",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "wheel_rl",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "partID": "wheel_rr",
+        "tightness": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "shelfParts": [],
+    "trunkParts": [],
+    "shelfCapacityKg": 50,
+    "shelfCapacitySlots": 8,
+    "trunkCapacityKg": 140,
+    "trunkCapacitySlots": 12,
+    "parkedAtShop": false
+  }
+}

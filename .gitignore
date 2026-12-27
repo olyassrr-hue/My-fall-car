@@ -1,0 +1,19 @@
+# SwiftPM
+.build/
+.swiftpm/
+
+# XcodeGen / Xcode generated output
+Generated/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Local build products
+build/
+Payload/
+*.ipa
+
+# macOS
+.DS_Store

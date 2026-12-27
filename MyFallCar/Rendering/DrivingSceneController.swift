@@ -1,0 +1,395 @@
+import Foundation
+import SceneKit
+import UIKit
+import MyFallCarCore
+
+/// Runs the driving scene. Every rendered frame it feeds the on-screen controls into
+/// `DrivingSession` (the pure-Swift physics), then moves the car, wheels and chase
+/// camera from the resulting telemetry. It never changes gameplay logic itself.
+final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
+    let session: DrivingSession
+    let profile: CarProfile
+    let track: TrackLayout
+    let scene = SCNScene()
+    let cameraNode = SCNNode()
+
+    // MARK: - Inputs written by the on-screen controls (main thread)
+
+    var throttle: Double = 0.0
+    var brake: Double = 0.0
+    var clutch: Double = 0.0
+    var steer: Double = 0.0
+    var ignitionOn: Bool = false
+    var starter: Bool = false
+
+    // MARK: - Hooks to the UI
+
+    /// Called about ten times per second with the latest telemetry and frame result.
+    var onTelemetry: ((Telemetry, DrivingFrameResult) -> Void)?
+    /// Called once for every completed job.
+    var onJobEvent: ((JobEvent) -> Void)?
+
+    private let catalog: PartCatalog
+    private let assembly: CarAssembly
+    private var carRig: CarNodeRig?
+    private let audio = EngineAudioEngine()
+
+    private var shiftUpQueued = false
+    private var shiftDownQueued = false
+    private var neutralQueued = false
+
+    private var lastTime: TimeInterval = 0
+    private var frameCounter = 0
+    private var isStopped = false
+    private var hasCamera = false
+    private var camPosition = SCNVector3(x: 0, y: 3, z: -8)
+    private var camLook = SCNVector3(x: 0, y: 1, z: 0)
+
+    init(session: DrivingSession, profile: CarProfile, assembly: CarAssembly, catalog: PartCatalog, track: TrackLayout) {
+        self.session = session
+        self.profile = profile
+        self.assembly = assembly
+        self.catalog = catalog
+        self.track = track
+        super.init()
+        buildScene()
+    }
+
+    // MARK: - Lifecycle
+
+    func start() {
+        isStopped = false
+        lastTime = 0
+        hasCamera = false
+        audio.start()
+    }
+
+    func stop() {
+        isStopped = true
+        audio.stop()
+    }
+
+    // MARK: - Input requests
+
+    func requestShiftUp() { shiftUpQueued = true }
+    func requestShiftDown() { shiftDownQueued = true }
+    func requestShiftNeutral() { neutralQueued = true }
+
+    // MARK: - Render loop
+
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        if isStopped { return }
+        if lastTime == 0.0 {
+            lastTime = time
+            return
+        }
+        let dt = min(max(time - lastTime, 0.0), 0.05)
+        lastTime = time
+        if dt <= 0.0 { return }
+
+        if neutralQueued {
+            neutralQueued = false
+            _ = session.rig.shiftToNeutral()
+        }
+        if shiftUpQueued {
+            shiftUpQueued = false
+            _ = session.rig.shiftUp()
+        }
+        if shiftDownQueued {
+            shiftDownQueued = false
+            _ = session.rig.shiftDown()
+        }
+
+        let inputs = VehicleInputs(
+            throttle: throttle,
+            brake: brake,
+            clutch: clutch,
+            steer: steer,
+            ignitionOn: ignitionOn || starter,
+            starterEngaged: starter
+        )
+        let result = session.update(dt: dt, inputs: inputs)
+
+        updateCar(result.telemetry)
+        updateCamera(result.telemetry, dt: dt)
+        updateAudio(result.telemetry)
+
+        if let event = result.jobEvent {
+            DispatchQueue.main.async { [weak self] in
+                self?.onJobEvent?(event)
+            }
+        }
+
+        frameCounter += 1
+        if frameCounter % 6 == 0 {
+            let telemetry = result.telemetry
+            DispatchQueue.main.async { [weak self] in
+                self?.onTelemetry?(telemetry, result)
+            }
+        }
+    }
+
+    // MARK: - Scene updates
+
+    private func updateAudio(_ telemetry: Telemetry) {
+        audio.update(
+            rpm: telemetry.rpm,
+            throttle: telemetry.throttle,
+            limiter: telemetry.limiterActive,
+            squeal: telemetry.tireSqueal,
+            running: telemetry.engineRunning
+        )
+    }
+
+    private func updateCar(_ telemetry: Telemetry) {
+        guard let rig = carRig else { return }
+        let groundY = track.terrainHeight(x: telemetry.position.x, y: telemetry.position.y)
+
+        rig.root.position = ProceduralCar.v3(telemetry.position.x, groundY, telemetry.position.y)
+        rig.root.eulerAngles = ProceduralCar.v3(0, -telemetry.heading, 0)
+
+        rig.body.position = ProceduralCar.v3(0, rig.cgHeight + telemetry.heave, 0)
+        rig.body.eulerAngles = ProceduralCar.v3(-telemetry.bodyRoll, 0, telemetry.bodyPitch)
+
+        for index in 0..<min(4, rig.wheels.count) {
+            let pivot = rig.wheelPivots[index]
+            if index < 2 && index < telemetry.wheelSteerAngles.count {
+                pivot.eulerAngles = ProceduralCar.v3(0, -telemetry.wheelSteerAngles[index], 0)
+            }
+            if index < telemetry.wheelSpinAngles.count {
+                rig.wheels[index].eulerAngles = ProceduralCar.v3(0, 0, -telemetry.wheelSpinAngles[index])
+            }
+            // Keep each wheel on the ground when the car crosses a crest or a dip.
+            var cornerY = rig.wheelRadius
+            if index < telemetry.wheelWorldPositions.count {
+                let wheel = telemetry.wheelWorldPositions[index]
+                let wheelGround = track.terrainHeight(x: wheel.x, y: wheel.y)
+                cornerY += wheelGround - groundY
+            }
+            pivot.position.y = Float(cornerY)
+        }
+    }
+
+    private func updateCamera(_ telemetry: Telemetry, dt: Double) {
+        let groundY = track.terrainHeight(x: telemetry.position.x, y: telemetry.position.y)
+        let fx = cos(telemetry.heading)
+        let fy = sin(telemetry.heading)
+
+        let desiredPosition = ProceduralCar.v3(
+            telemetry.position.x - fx * 6.8,
+            groundY + 2.7,
+            telemetry.position.y - fy * 6.8
+        )
+        let desiredLook = ProceduralCar.v3(
+            telemetry.position.x + fx * 3.0,
+            groundY + 1.0,
+            telemetry.position.y + fy * 3.0
+        )
+
+        if !hasCamera {
+            camPosition = desiredPosition
+            camLook = desiredLook
+            hasCamera = true
+        } else {
+            let alpha = Float(1.0 - exp(-dt * 5.0))
+            camPosition = SCNVector3(
+                x: camPosition.x + (desiredPosition.x - camPosition.x) * alpha,
+                y: camPosition.y + (desiredPosition.y - camPosition.y) * alpha,
+                z: camPosition.z + (desiredPosition.z - camPosition.z) * alpha
+            )
+            camLook = SCNVector3(
+                x: camLook.x + (desiredLook.x - camLook.x) * alpha,
+                y: camLook.y + (desiredLook.y - camLook.y) * alpha,
+                z: camLook.z + (desiredLook.z - camLook.z) * alpha
+            )
+        }
+        cameraNode.position = camPosition
+        cameraNode.look(at: camLook)
+    }
+
+    // MARK: - Scene construction
+
+    private func buildScene() {
+        scene.background.contents = UIColor(red: 0.45, green: 0.62, blue: 0.82, alpha: 1)
+        scene.fogStartDistance = 130
+        scene.fogEndDistance = 330
+        scene.fogColor = UIColor(red: 0.62, green: 0.74, blue: 0.86, alpha: 1)
+
+        let camera = SCNCamera()
+        camera.fieldOfView = 62
+        camera.zNear = 0.08
+        camera.zFar = 600
+        cameraNode.camera = camera
+        scene.rootNode.addChildNode(cameraNode)
+
+        let ambient = SCNLight()
+        ambient.type = .ambient
+        ambient.intensity = 520
+        ambient.color = UIColor(red: 0.85, green: 0.9, blue: 1.0, alpha: 1)
+        let ambientNode = SCNNode()
+        ambientNode.light = ambient
+        scene.rootNode.addChildNode(ambientNode)
+
+        let sun = SCNLight()
+        sun.type = .directional
+        sun.intensity = 900
+        sun.color = UIColor(red: 1.0, green: 0.96, blue: 0.88, alpha: 1)
+        sun.castsShadow = true
+        sun.shadowRadius = 3
+        sun.shadowSampleCount = 4
+        sun.shadowMapSize = CGSize(width: 1024, height: 1024)
+        sun.orthographicScale = 22
+        sun.automaticallyAdjustsShadowProjection = true
+        let sunNode = SCNNode()
+        sunNode.light = sun
+        sunNode.eulerAngles = SCNVector3(x: -0.95, y: 0.7, z: 0)
+        sunNode.position = SCNVector3(x: 0, y: 60, z: 0)
+        scene.rootNode.addChildNode(sunNode)
+
+        scene.rootNode.addChildNode(buildTerrainNode())
+        scene.rootNode.addChildNode(buildRoadNode())
+
+        // Pickup pads and simple landmarks for the shop and the garage.
+        let pads = SCNNode()
+        pads.addChildNode(buildPad(center: track.shopZoneCenter, radius: track.shopZoneRadius, color: UIColor(red: 0.95, green: 0.78, blue: 0.12, alpha: 1)))
+        pads.addChildNode(buildPad(center: track.garageZoneCenter, radius: track.garageZoneRadius, color: UIColor(red: 0.35, green: 0.5, blue: 0.75, alpha: 1)))
+        pads.addChildNode(buildBuilding(center: track.shopZoneCenter, offsetX: 0, offsetY: -track.shopZoneRadius - 7.0, size: (10, 3.4, 5), color: UIColor(red: 0.92, green: 0.76, blue: 0.15, alpha: 1)))
+        pads.addChildNode(buildBuilding(center: track.garageZoneCenter, offsetX: 0, offsetY: -track.garageZoneRadius - 7.0, size: (10, 3.4, 5), color: UIColor(red: 0.32, green: 0.35, blue: 0.4, alpha: 1)))
+        scene.rootNode.addChildNode(pads)
+
+        // Start / finish posts.
+        let postMat = ProceduralCar.material(UIColor(white: 0.95, alpha: 1), metalness: 0.1, roughness: 0.6)
+        let startSample = track.samples.first
+        let startX = startSample?.position.x ?? 0.0
+        let startY = startSample?.position.y ?? 0.0
+        let startTangent = startSample?.tangent ?? Vec2(1, 0)
+        let startLeft = Vec2(-startTangent.y, startTangent.x)
+        for side in [-1.0, 1.0] {
+            let post = ProceduralCar.box(0.25, 3.2, 0.25, material: postMat)
+            let px = startX + startLeft.x * (track.roadHalfWidth + 0.8) * side
+            let py = startY + startLeft.y * (track.roadHalfWidth + 0.8) * side
+            post.position = ProceduralCar.v3(px, track.terrainHeight(x: px, y: py) + 1.6, py)
+            scene.rootNode.addChildNode(post)
+        }
+
+        let rig = ProceduralCar.makeCar(profile: profile, assembly: assembly, catalog: catalog, style: .driving)
+        carRig = rig
+        scene.rootNode.addChildNode(rig.root)
+        updateCar(session.telemetry)
+    }
+
+    private func buildTerrainNode() -> SCNNode {
+        let minX = -90.0, maxX = 300.0, minY = -80.0, maxY = 300.0
+        let step = 10.0
+        let countX = Int((maxX - minX) / step)
+        let countY = Int((maxY - minY) / step)
+        var vertices: [SCNVector3] = []
+        var indices: [Int32] = []
+        for j in 0...countY {
+            for i in 0...countX {
+                let x = minX + Double(i) * step
+                let y = minY + Double(j) * step
+                vertices.append(ProceduralCar.v3(x, track.terrainHeight(x: x, y: y) - 0.06, y))
+            }
+        }
+        let row = countX + 1
+        for j in 0..<countY {
+            for i in 0..<countX {
+                let a = Int32(j * row + i)
+                let b = Int32(j * row + i + 1)
+                let c = Int32((j + 1) * row + i)
+                let d = Int32((j + 1) * row + i + 1)
+                indices.append(contentsOf: [a, c, b, b, c, d])
+            }
+        }
+        let material = ProceduralCar.material(UIColor(red: 0.24, green: 0.42, blue: 0.2, alpha: 1), metalness: 0.0, roughness: 0.95)
+        material.isDoubleSided = true
+        let geometry = SCNGeometry(
+            sources: [SCNGeometrySource(vertices: vertices)],
+            elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
+        )
+        geometry.materials = [material]
+        let node = SCNNode(geometry: geometry)
+        node.name = "terrain"
+        return node
+    }
+
+    private func buildRoadNode() -> SCNNode {
+        let samples = track.samples
+        guard samples.count >= 3 else { return SCNNode() }
+        let half = track.roadHalfWidth
+        var vertices: [SCNVector3] = []
+        var indices: [Int32] = []
+        for (index, sample) in samples.enumerated() {
+            let tangent = sample.tangent
+            let left = Vec2(-tangent.y, tangent.x)
+            let leftX = sample.position.x + left.x * half
+            let leftY = sample.position.y + left.y * half
+            let rightX = sample.position.x - left.x * half
+            let rightY = sample.position.y - left.y * half
+            let leftHeight = track.terrainHeight(x: leftX, y: leftY) + 0.06
+            let rightHeight = track.terrainHeight(x: rightX, y: rightY) + 0.06
+            vertices.append(ProceduralCar.v3(leftX, leftHeight, leftY))
+            vertices.append(ProceduralCar.v3(rightX, rightHeight, rightY))
+
+            let next = (index + 1) % samples.count
+            let a = Int32(index * 2)
+            let b = Int32(index * 2 + 1)
+            let c = Int32(next * 2)
+            let d = Int32(next * 2 + 1)
+            indices.append(contentsOf: [a, c, b, b, c, d])
+        }
+        let material = ProceduralCar.material(UIColor(red: 0.16, green: 0.17, blue: 0.19, alpha: 1), metalness: 0.0, roughness: 0.95)
+        material.isDoubleSided = true
+        let geometry = SCNGeometry(
+            sources: [SCNGeometrySource(vertices: vertices)],
+            elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)]
+        )
+        geometry.materials = [material]
+        let node = SCNNode(geometry: geometry)
+        node.name = "road"
+        return node
+    }
+
+    private func buildPad(center: Vec2, radius: Double, color: UIColor) -> SCNNode {
+        let geometry = SCNCylinder(radius: CGFloat(radius), height: 0.07)
+        geometry.radialSegmentCount = 44
+        geometry.materials = [ProceduralCar.material(color, metalness: 0.0, roughness: 0.8)]
+        let node = SCNNode(geometry: geometry)
+        node.position = ProceduralCar.v3(center.x, track.terrainHeight(x: center.x, y: center.y) + 0.035, center.y)
+        return node
+    }
+
+    private func buildBuilding(center: Vec2, offsetX: Double, offsetY: Double, size: (Double, Double, Double), color: UIColor) -> SCNNode {
+        let node = ProceduralCar.box(size.0, size.1, size.2, material: ProceduralCar.material(color, metalness: 0.1, roughness: 0.8))
+        let x = center.x + offsetX
+        let y = center.y + offsetY
+        node.position = ProceduralCar.v3(x, track.terrainHeight(x: x, y: y) + size.1 * 0.5, y)
+        return node
+    }
+}
+
+/// SwiftUI wrapper that hosts the driving `SCNView`.
+struct DriveSceneView: UIViewRepresentable {
+    let controller: DrivingSceneController
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView(frame: .zero)
+        view.scene = controller.scene
+        view.pointOfView = controller.cameraNode
+        view.delegate = controller
+        view.backgroundColor = .black
+        view.antialiasingMode = .multisampling2X
+        view.preferredFramesPerSecond = 60
+        view.isPlaying = true
+        view.rendersContinuously = true
+        return view
+    }
+
+    func updateUIView(_ uiView: SCNView, context: Context) {}
+
+    static func dismantleUIView(_ uiView: SCNView, coordinator: ()) {
+        uiView.delegate = nil
+        uiView.isPlaying = false
+    }
+}
