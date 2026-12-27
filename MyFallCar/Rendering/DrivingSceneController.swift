@@ -21,6 +21,8 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     var clutch: Double = 0.0
     var steer: Double = 0.0
     var handbrake = false
+    var cockpitView = true
+    private var cockpit: Cockpit?
     private var easedClutch: Double = 0.0
     var ignitionOn: Bool = false
     var starter: Bool = false
@@ -160,6 +162,23 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
         }
     }()
 
+    /// Shows the interior and seats the camera, or returns false for the chase view.
+    private func applyCockpit(_ telemetry: Telemetry) -> Bool {
+        guard let rig = carRig, let cockpit = cockpit else { return false }
+        for child in rig.body.childNodes {
+            child.isHidden = (child === cockpit.node) != cockpitView
+        }
+        cameraNode.camera?.fieldOfView = cockpitView ? 74 : 62
+        guard cockpitView else { return false }
+        let shake: Float = telemetry.engineRunning ? Float(sin(Double(frameCounter) * 1.7)) * 0.002 : 0
+        cockpit.update(steer: steer, shake: shake)
+        let eye = cockpit.eye
+        cameraNode.position = rig.body.convertPosition(eye, to: nil)
+        let ahead = SCNVector3(eye.x + 3, eye.y - 0.6, eye.z)
+        cameraNode.look(at: rig.body.convertPosition(ahead, to: nil))
+        return true
+    }
+
     private func updateCar(_ telemetry: Telemetry) {
         guard let rig = carRig else { return }
         let heat = telemetry.engineRunning ? clamp01((telemetry.coolantTempC - 50.0) / 60.0) : 0.0
@@ -195,6 +214,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
     }
 
     private func updateCamera(_ telemetry: Telemetry, dt: Double) {
+        if applyCockpit(telemetry) { return }
         let groundY = track.terrainHeight(x: telemetry.position.x, y: telemetry.position.y)
         let fx = cos(telemetry.heading)
         let fy = sin(telemetry.heading)
@@ -273,6 +293,7 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
 
         scene.rootNode.addChildNode(buildTerrainNode())
         addYardDetails()
+        Homestead.build(into: scene.rootNode)
         scene.rootNode.addChildNode(buildRoadNode())
 
         // Pickup pads and simple landmarks for the shop and the garage.
@@ -300,6 +321,9 @@ final class DrivingSceneController: NSObject, SCNSceneRendererDelegate {
 
         let rig = ProceduralCar.makeCar(profile: profile, assembly: assembly, catalog: catalog, style: .driving)
         carRig = rig
+        let interior = Cockpit(paint: ProceduralCar.uiColor(profile.bodyColor))
+        rig.body.addChildNode(interior.node)
+        cockpit = interior
         scene.rootNode.addChildNode(rig.root)
         updateCar(session.telemetry)
     }

@@ -59,7 +59,7 @@ struct DrivingControlsView: View {
     }
 
     private func applyControls() {
-        controller.steer = (steerLeft ? 1.0 : 0.0) + (steerRight ? -1.0 : 0.0)
+        controller.steer = (steerRight ? 1.0 : 0.0) - (steerLeft ? 1.0 : 0.0)
         controller.throttle = gasPressed ? 1.0 : 0.0
         controller.brake = brakePressed ? 1.0 : 0.0
         controller.clutch = clutchPressed ? 1.0 : 0.0

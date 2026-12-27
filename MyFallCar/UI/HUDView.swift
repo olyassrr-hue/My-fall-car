@@ -6,6 +6,7 @@ import MyFallCarCore
 struct DrivingScreen: View {
     @EnvironmentObject private var game: GameState
     let controller: DrivingSceneController
+    @State private var cockpitView = true
 
     var body: some View {
         ZStack {
@@ -18,8 +19,26 @@ struct DrivingScreen: View {
                 if let telemetry = game.driveTelemetry {
                     ZStack(alignment: .bottom) {
                         DrivingControlsView(controller: controller)
-                        HUDGaugeView(telemetry: telemetry)
-                            .allowsHitTesting(false)
+                        VStack(spacing: 6) {
+                            Button(cockpitView ? "Chase view" : "Cockpit view") {
+                                cockpitView.toggle()
+                                controller.cockpitView = cockpitView
+                            }
+                            .font(.system(size: 12, weight: .bold))
+                            .buttonStyle(.bordered)
+                            if cockpitView {
+                            Text("\(Int(abs(telemetry.speedKmh).rounded())) km/h  ·  \(Int(telemetry.rpm.rounded())) rpm  ·  \(telemetry.gearLabel)")
+                                .font(.system(size: 17, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(.white)
+                            Text(telemetry.engineRunning ? "ENGINE ON" : "ENGINE OFF")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(telemetry.engineRunning ? Color.green : Color.red)
+                            } else {
+                                HUDGaugeView(telemetry: telemetry)
+                            }
+                        }
+                        .padding(8)
+                        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
             }
