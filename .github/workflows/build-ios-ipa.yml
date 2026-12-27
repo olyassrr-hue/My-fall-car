@@ -130,3 +130,8 @@ jobs:
           path: MyFallCar.ipa
           retention-days: 14
           if-no-files-found: error
+
+      - name: Surface compile errors
+        if: failure()
+        run: |
+          grep -hE "error:" build/*.log | sort -u | head -10 | sed "s/^/::error::/" || true
